@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stereo-measurement"
+version = "0.1.0"
+authors = [
+  { name = "Ryuto Yoshida" },
+]
+description = "Stereo photogrammetry with any camera model: triangulation of correspondences, rectification, disparity to depth, and measurements with propagated uncertainty."
+readme = "README.md"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=2.2",
+    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git",
+    "cartesian-axis-3d @ git+https://github.com/ry-yoshida-dev/CartesianAxis3D.git",
+    "rotation @ git+https://github.com/ry-yoshida-dev/Rotation.git",
+    "handedness-rotation @ git+https://github.com/ry-yoshida-dev/HandednessRotation.git@v0.1.0",
+    "camera-parameter @ git+https://github.com/ry-yoshida-dev/CameraParameter.git@v0.1.0",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/ry-yoshida-dev/StereoMeasurement"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/StereoMeasurement/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+stereo_measurement = ["py.typed"]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "mypy>=2.4.1",
+    "pytest>=8.0",
+    "ruff>=0.17.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true
+
+[tool.basedpyright]
+include = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Multi-line docstrings are the local style, and module and package docstrings are not used.
+ignore = ["E501", "D100", "D104", "D105", "D200"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
+# Rigs keep explicit covariant TypeVars, so a rig of any cameras is an AnyStereoRig.
+"src/stereo_measurement/stereo_rig.py" = ["UP046"]
+"src/stereo_measurement/rectification/rectified_stereo_rig.py" = ["UP046"]
