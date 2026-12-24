@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 from array_type import FloatArray
-from camera_parameter import CameraModel, SingleCameraParameter
+from camera_parameter import CameraModel, DerivativeMethod, SingleCameraParameter
 from rotation import SingleRotation
 
 
@@ -19,9 +19,11 @@ class ProjectionJacobian:
 
     Parameters
     ----------
+    method : DerivativeMethod, default DerivativeMethod.ANALYTIC
+        How the derivatives are computed: exactly, or by central differences.
     relative_step : float, default 1e-6
-        Step of the differences relative to the distance of each point from the
-        camera center, and absolute for points within unit distance of it.
+        Step of central differences relative to the distance of each point from
+        the camera center, and absolute for points within unit distance of it.
 
     Raises
     ------
@@ -29,6 +31,7 @@ class ProjectionJacobian:
         If ``relative_step`` is not positive and finite.
     """
 
+    method: DerivativeMethod = DerivativeMethod.ANALYTIC
     relative_step: float = 1e-6
 
     def __post_init__(self) -> None:
@@ -69,4 +72,6 @@ class ProjectionJacobian:
             raise ValueError(
                 f"Invalid points: must have shape (M, 3), got shape {array.shape}."
             )
-        return camera.jacobians(array, self.relative_step).points
+        return camera.jacobians(
+            array, method=self.method, relative_step=self.relative_step
+        ).points
