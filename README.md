@@ -53,7 +53,9 @@ intrinsic = SingleIntrinsic(
 )
 
 
-def camera_at(x: float) -> SingleCameraParameter[RadialTangentialCameraModel, RotationMatrix]:
+def camera_at(
+    x: float,
+) -> SingleCameraParameter[RadialTangentialCameraModel, RotationMatrix]:
     extrinsic = SingleExtrinsic.look_at(
         eye=[x, -10.0, 1.5],
         target=[0.0, 0.0, 0.0],
@@ -72,9 +74,9 @@ left, right = rig.project(corners)
 assert np.all(rig.epipolar_errors(left.pixels, right.pixels) < 1e-3)
 
 pixel_uncertainty = PixelUncertainty.isotropic(0.5)  # matching error in pixels
-triangulated = ReprojectionTriangulator(pixel_uncertainty=pixel_uncertainty).triangulate(
-    rig, left.pixels, right.pixels
-)
+triangulated = ReprojectionTriangulator(
+    pixel_uncertainty=pixel_uncertainty
+).triangulate(rig, left.pixels, right.pixels)
 points = MeasuredPoints.from_triangulation(rig, triangulated, pixel_uncertainty)
 
 width = points.distances([0], [1])  # 2.0 ± its standard deviation
