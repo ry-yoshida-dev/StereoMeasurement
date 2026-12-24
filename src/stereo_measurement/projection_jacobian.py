@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import cast
 
 import numpy as np
 import numpy.typing as npt
@@ -15,14 +14,14 @@ class ProjectionJacobian:
     """
     Derivatives of a camera's pixel coordinates with respect to world points.
 
-    They are central differences of ``SingleCameraParameter.project``, so they hold
-    for every camera model, distortion included.
+    They are ``SingleCameraParameter.jacobians``, which hold for every camera
+    model, distortion included.
 
     Parameters
     ----------
     relative_step : float, default 1e-6
         Step of the differences relative to the distance of each point from the
-        world origin, and absolute for points within unit distance of it.
+        camera center, and absolute for points within unit distance of it.
 
     Raises
     ------
@@ -70,15 +69,4 @@ class ProjectionJacobian:
             raise ValueError(
                 f"Invalid points: must have shape (M, 3), got shape {array.shape}."
             )
-        count = len(array)
-        steps = self.relative_step * np.maximum(np.linalg.norm(array, axis=-1), 1.0)
-        offsets = np.eye(3)[:, np.newaxis, :] * steps[np.newaxis, :, np.newaxis]
-        shifted = np.concatenate(
-            [array[np.newaxis] + offsets, array[np.newaxis] - offsets]
-        )
-        pixels = camera.project(shifted.reshape(-1, 3)).pixels.reshape(2, 3, count, 2)
-        differences = cast(FloatArray, pixels[0] - pixels[1]) / (
-            2.0 * steps[np.newaxis, :, np.newaxis]
-        )
-        jacobians: FloatArray = np.transpose(differences, (1, 2, 0))
-        return jacobians
+        return camera.jacobians(array, self.relative_step).points
