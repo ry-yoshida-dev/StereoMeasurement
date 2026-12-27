@@ -10,7 +10,7 @@ Stereo photogrammetry with cameras of any camera model: triangulation, propagati
 |---|---|
 | [stereo_rig.py](stereo_rig.py) | `StereoRig`: two cameras, their relative pose, epipolar errors, and rectification |
 | [pixel_uncertainty.py](pixel_uncertainty.py) | `PixelUncertainty`: pixel covariances, as weights and propagated into point covariances |
-| [projection_jacobian.py](projection_jacobian.py) | `ProjectionJacobian`: derivatives of pixel coordinates with respect to world points |
+| [projection_jacobian_calculator.py](projection_jacobian_calculator.py) | `ProjectionJacobianCalculator`: derivatives of pixel coordinates with respect to world points |
 | [triangulation/](triangulation/README.md) | World points from corresponding pixels |
 | [rectification/](rectification/README.md) | Rectified pairs and the conversion of disparities |
 | [measurement/](measurement/README.md) | Distances and areas with propagated errors |

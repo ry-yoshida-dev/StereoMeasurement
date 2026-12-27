@@ -10,9 +10,9 @@ from rotation import SingleRotation
 
 
 @dataclass(frozen=True)
-class ProjectionJacobian:
+class ProjectionJacobianCalculator:
     """
-    Derivatives of a camera's pixel coordinates with respect to world points.
+    Computes the derivatives of a camera's pixel coordinates with respect to world points.
 
     They are ``SingleCameraParameter.jacobians``, which hold for every camera
     model, distortion included.

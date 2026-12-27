@@ -10,7 +10,7 @@ from stereo_measurement import (
     AnyStereoRig,
     MeasuredPoints,
     PixelUncertainty,
-    ProjectionJacobian,
+    ProjectionJacobianCalculator,
     ReprojectionTriangulator,
 )
 
@@ -18,7 +18,7 @@ from stereo_measurement import (
 def test_jacobian_matches_linear_projection(
     rig: AnyStereoRig, world_points: FloatArray
 ) -> None:
-    jacobians = ProjectionJacobian().jacobians(rig.left_camera, world_points)
+    jacobians = ProjectionJacobianCalculator().jacobians(rig.left_camera, world_points)
     step = np.array([1e-7, -2e-7, 1.5e-7])
     shifted = rig.left_camera.project(world_points + step).pixels
     original = rig.left_camera.project(world_points).pixels

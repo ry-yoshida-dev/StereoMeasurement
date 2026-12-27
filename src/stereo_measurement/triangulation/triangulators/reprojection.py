@@ -8,7 +8,7 @@ from array_type import FloatArray
 from camera_parameter import Rays
 
 from ...pixel_uncertainty import PixelUncertainty
-from ...projection_jacobian import ProjectionJacobian
+from ...projection_jacobian_calculator import ProjectionJacobianCalculator
 from ...stereo_rig import AnyStereoRig
 from ..triangulator import Triangulator
 from .linear import LinearTriangulator
@@ -30,7 +30,7 @@ class ReprojectionTriangulator(Triangulator):
     pixel_uncertainty : PixelUncertainty, default isotropic 1 pixel
         Covariances that weight the reprojection errors. Only their relative
         sizes matter here.
-    jacobian : ProjectionJacobian, default ProjectionJacobian()
+    jacobian : ProjectionJacobianCalculator, default ProjectionJacobianCalculator()
         Differentiation of the projections.
     max_iterations : int, default 20
         Most Levenberg-Marquardt iterations.
@@ -52,7 +52,9 @@ class ReprojectionTriangulator(Triangulator):
     pixel_uncertainty: PixelUncertainty = field(
         default_factory=lambda: PixelUncertainty.isotropic(1.0)
     )
-    jacobian: ProjectionJacobian = field(default_factory=ProjectionJacobian)
+    jacobian: ProjectionJacobianCalculator = field(
+        default_factory=ProjectionJacobianCalculator
+    )
     max_iterations: int = 20
     tolerance: float = 1e-10
     initial_damping: float = 1e-3

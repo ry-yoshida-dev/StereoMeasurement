@@ -6,11 +6,11 @@ import numpy as np
 import numpy.typing as npt
 from array_type import FloatArray
 
-from .projection_jacobian import ProjectionJacobian
+from .projection_jacobian_calculator import ProjectionJacobianCalculator
 from .stereo_rig import AnyStereoRig
 
 _CONDITION_LIMIT = 1e12
-_DEFAULT_JACOBIAN = ProjectionJacobian()
+_DEFAULT_JACOBIAN_CALCULATOR = ProjectionJacobianCalculator()
 
 
 @dataclass(frozen=True, eq=False)
@@ -121,7 +121,7 @@ class PixelUncertainty:
         self,
         rig: AnyStereoRig,
         points: npt.ArrayLike,
-        jacobian: ProjectionJacobian = _DEFAULT_JACOBIAN,
+        jacobian_calculator: ProjectionJacobianCalculator = _DEFAULT_JACOBIAN_CALCULATOR,
     ) -> FloatArray:
         """
         Propagate the pixel covariances into covariances of triangulated world points.
@@ -136,7 +136,7 @@ class PixelUncertainty:
             Cameras that observed the points.
         points : array_like
             World points with shape (M, 3).
-        jacobian : ProjectionJacobian, default ProjectionJacobian()
+        jacobian_calculator : ProjectionJacobianCalculator, default ProjectionJacobianCalculator()
             Differentiation of the projections.
 
         Returns
@@ -155,8 +155,8 @@ class PixelUncertainty:
         left_projection, right_projection = rig.project(array)
         jacobians = np.concatenate(
             [
-                jacobian.jacobians(rig.left_camera, array),
-                jacobian.jacobians(rig.right_camera, array),
+                jacobian_calculator.jacobians(rig.left_camera, array),
+                jacobian_calculator.jacobians(rig.right_camera, array),
             ],
             axis=-2,
         )

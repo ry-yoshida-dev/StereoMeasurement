@@ -1,6 +1,6 @@
 from .measurement import MeasuredPoints, MeasuredValues
 from .pixel_uncertainty import PixelUncertainty
-from .projection_jacobian import ProjectionJacobian
+from .projection_jacobian_calculator import ProjectionJacobianCalculator
 from .rectification import (
     PointMap,
     RectifiedStereoRig,
@@ -24,7 +24,7 @@ __all__ = [
     "MidpointTriangulator",
     "PixelUncertainty",
     "PointMap",
-    "ProjectionJacobian",
+    "ProjectionJacobianCalculator",
     "RectifiedStereoRig",
     "ReprojectionTriangulator",
     "SamplingMap",

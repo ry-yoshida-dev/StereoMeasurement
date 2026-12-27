@@ -8,12 +8,12 @@ import numpy.typing as npt
 from array_type import FloatArray, IntegerArray
 
 from ..pixel_uncertainty import PixelUncertainty
-from ..projection_jacobian import ProjectionJacobian
+from ..projection_jacobian_calculator import ProjectionJacobianCalculator
 from ..stereo_rig import AnyStereoRig
 from ..triangulation import TriangulatedPoints
 from .measured_values import MeasuredValues
 
-_DEFAULT_JACOBIAN = ProjectionJacobian()
+_DEFAULT_JACOBIAN_CALCULATOR = ProjectionJacobianCalculator()
 
 
 @dataclass(frozen=True, eq=False)
@@ -75,7 +75,7 @@ class MeasuredPoints:
         rig: AnyStereoRig,
         triangulated: TriangulatedPoints,
         pixel_uncertainty: PixelUncertainty,
-        jacobian: ProjectionJacobian = _DEFAULT_JACOBIAN,
+        jacobian_calculator: ProjectionJacobianCalculator = _DEFAULT_JACOBIAN_CALCULATOR,
     ) -> MeasuredPoints:
         """
         Attach covariances propagated from pixel errors to triangulated points.
@@ -88,12 +88,14 @@ class MeasuredPoints:
             Points triangulated with ``rig``.
         pixel_uncertainty : PixelUncertainty
             Covariances of the observed pixels.
-        jacobian : ProjectionJacobian, default ProjectionJacobian()
+        jacobian_calculator : ProjectionJacobianCalculator, default ProjectionJacobianCalculator()
             Differentiation of the projections.
         """
         positions = triangulated.points
         safe_positions = np.where(triangulated.is_valid[:, np.newaxis], positions, 0.0)
-        covariances = pixel_uncertainty.point_covariances(rig, safe_positions, jacobian)
+        covariances = pixel_uncertainty.point_covariances(
+            rig, safe_positions, jacobian_calculator
+        )
         covariances[~triangulated.is_valid] = np.nan
         return cls(positions=positions, covariances=covariances)
 
