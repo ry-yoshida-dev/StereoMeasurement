@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-23T15:00:05.911738Z"
+exclude-newer = "2026-12-23T15:00:07.052075Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -588,7 +588,7 @@ wheels = [
 
 [[package]]
 name = "stereo-measurement"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
