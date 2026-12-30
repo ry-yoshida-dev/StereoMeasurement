@@ -47,7 +47,12 @@ class Triangulator(ABC):
         is_observable = left_rays.is_valid & right_rays.is_valid
         points = self.estimate(rig, left, right, left_rays, right_rays)
         return self._evaluate(
-            rig, left, right, np.where(is_observable[:, np.newaxis], points, np.nan)
+            rig,
+            left,
+            right,
+            left_rays,
+            right_rays,
+            np.where(is_observable[:, np.newaxis], points, np.nan),
         )
 
     @abstractmethod
@@ -87,26 +92,29 @@ class Triangulator(ABC):
         rig: AnyStereoRig,
         left_pixels: FloatArray,
         right_pixels: FloatArray,
+        left_rays: Rays,
+        right_rays: Rays,
         points: FloatArray,
     ) -> TriangulatedPoints:
         """Measure cheirality, reprojection errors, and parallax of estimated points."""
         is_finite = np.all(np.isfinite(points), axis=-1)
         safe_points = np.where(is_finite[:, np.newaxis], points, 0.0)
         left_projection, right_projection = rig.project(safe_points)
+        left_offsets = safe_points - rig.left_camera.extrinsic.camera_center
+        right_offsets = safe_points - rig.right_camera.extrinsic.camera_center
+        # Along the rays rather than by depth, which is negative for points that a
+        # fisheye or panoramic camera sees beyond 90 degrees from its axis.
         is_valid = (
             is_finite
             & left_projection.is_valid
             & right_projection.is_valid
-            & (rig.left_camera.depths(safe_points) > 0.0)
-            & (rig.right_camera.depths(safe_points) > 0.0)
+            & (np.sum(left_offsets * left_rays.directions, axis=-1) > 0.0)
+            & (np.sum(right_offsets * right_rays.directions, axis=-1) > 0.0)
         )
-        left_offsets = safe_points - rig.left_camera.extrinsic.camera_center
-        right_offsets = safe_points - rig.right_camera.extrinsic.camera_center
-        with np.errstate(divide="ignore", invalid="ignore"):
-            cosines = np.sum(left_offsets * right_offsets, axis=-1) / (
-                np.linalg.norm(left_offsets, axis=-1)
-                * np.linalg.norm(right_offsets, axis=-1)
-            )
+        parallax_angles = np.arctan2(
+            np.linalg.norm(np.cross(left_offsets, right_offsets), axis=-1),
+            np.sum(left_offsets * right_offsets, axis=-1),
+        )
         return TriangulatedPoints(
             points=np.where(is_valid[:, np.newaxis], points, np.nan),
             is_valid=is_valid,
@@ -120,7 +128,5 @@ class Triangulator(ABC):
                 np.linalg.norm(right_projection.pixels - right_pixels, axis=-1),
                 np.nan,
             ),
-            parallax_angles=np.where(
-                is_valid, np.arccos(np.clip(cosines, -1.0, 1.0)), np.nan
-            ),
+            parallax_angles=np.where(is_valid, parallax_angles, np.nan),
         )

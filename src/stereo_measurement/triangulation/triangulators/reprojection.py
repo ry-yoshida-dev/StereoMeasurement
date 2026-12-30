@@ -118,9 +118,7 @@ class ReprojectionTriangulator(Triangulator):
                 is_improved, damping[active] * 0.1, damping[active] * 10.0
             )
             scales = np.maximum(np.linalg.norm(points[active], axis=-1), 1.0)
-            is_converged = (
-                np.linalg.norm(steps, axis=-1) <= self.tolerance * scales
-            ) | ~np.isfinite(candidate_costs)
+            is_converged = np.linalg.norm(steps, axis=-1) <= self.tolerance * scales
             is_active[active[is_converged]] = False
         return points
 

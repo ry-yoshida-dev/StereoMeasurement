@@ -5,7 +5,7 @@
 `stereo_measurement` measures 3D positions, distances, and areas from two calibrated images, and states how precise each measurement is. The cameras are [camera-parameter](https://github.com/ry-yoshida-dev/CameraParameter) cameras, so each may use any camera model, distortion and fisheye included; every computation goes through the models' own projections and rays, never through an undistorted approximation.
 
 - **Stereo rig**: two cameras with their relative pose, essential matrix, and an epipolar error in radians that screens matches of any camera model.
-- **Triangulation**: world points from corresponding pixels, with reprojection errors, parallax angles, and whether each point lies in front of both cameras.
+- **Triangulation**: world points from corresponding pixels, with reprojection errors, parallax angles, and whether each point lies ahead of both cameras along its rays.
 - **Uncertainty**: pixel covariances propagated into a covariance for every point, and from there into distances and polygon areas.
 - **Rectification**: pinhole cameras whose matches share an image row, the maps that resample the original images, and disparities converted into depths and world points.
 

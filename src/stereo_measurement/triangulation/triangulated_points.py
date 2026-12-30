@@ -15,8 +15,8 @@ class TriangulatedPoints:
     points : FloatArray
         World points with shape (M, 3). Invalid points are NaN.
     is_valid : BoolArray
-        Whether each point was found, lies in front of both cameras, and projects
-        within both camera models' domains, with shape (M,).
+        Whether each point was found, lies ahead of both cameras along the rays of
+        its pixels, and projects within both camera models' domains, with shape (M,).
     left_reprojection_errors : FloatArray
         Distance in pixels between each left pixel and the projection of its point,
         with shape (M,), NaN where invalid.

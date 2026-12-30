@@ -10,6 +10,8 @@ from camera_parameter import Rays
 from ...stereo_rig import AnyStereoRig
 from ..triangulator import Triangulator
 
+# Sine of the angle between parallel rays that rounding alone produces.
+_PARALLEL_TOLERANCE = 16.0 * float(np.finfo(np.float64).eps)
 _PLACEHOLDER_DIRECTION = np.array([0.0, 0.0, 1.0])
 
 
@@ -21,6 +23,8 @@ class LinearTriangulator(Triangulator):
     The constraints use ray directions instead of projection matrices, so they
     hold for every camera model. Points are solved in a frame centered between the
     cameras and scaled by the baseline, which keeps the system well conditioned.
+    Rays that are parallel up to rounding, toward a point at infinity or on the
+    baseline, yield no point.
     """
 
     @override
@@ -38,7 +42,12 @@ class LinearTriangulator(Triangulator):
             + rig.right_camera.extrinsic.camera_center
         )
         scale = rig.baseline_length
-        is_valid = left_rays.is_valid & right_rays.is_valid
+        sines = np.linalg.norm(
+            np.cross(left_rays.directions, right_rays.directions), axis=-1
+        )
+        is_valid = (
+            left_rays.is_valid & right_rays.is_valid & (sines > _PARALLEL_TOLERANCE)
+        )
         blocks = [
             self._constraints(
                 np.where(

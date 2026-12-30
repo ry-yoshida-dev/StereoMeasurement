@@ -2,7 +2,7 @@
 
 ## Overview
 
-Estimation of world points from corresponding pixels of a `StereoRig`, evaluated by reprojection error, parallax, and whether the points lie in front of both cameras.
+Estimation of world points from corresponding pixels of a `StereoRig`, evaluated by reprojection error, parallax, and whether the points lie ahead of both cameras along their rays.
 
 ## Components
 
