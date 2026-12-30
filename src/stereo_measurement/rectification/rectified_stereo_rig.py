@@ -184,7 +184,7 @@ class RectifiedStereoRig(Generic[_LeftRotationT, _RightRotationT]):
             )
         rays = self.left_camera.intrinsic.unproject(pixels.reshape(-1, 2))
         depths = self.depths(array).reshape(-1)
-        is_valid = rays.is_valid & np.isfinite(depths)
+        is_valid = rays.is_valid & np.isfinite(array).reshape(-1) & np.isfinite(depths)
         with np.errstate(divide="ignore", invalid="ignore"):
             camera_points = (
                 rays.directions * (depths / rays.directions[:, 2])[:, np.newaxis]

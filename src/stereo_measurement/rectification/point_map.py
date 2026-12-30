@@ -15,8 +15,8 @@ class PointMap:
     points : FloatArray
         World points with shape (..., 3). Invalid points are NaN.
     is_valid : BoolArray
-        Whether each disparity was positive at a pixel inside the camera model's
-        domain, with shape (...).
+        Whether each disparity was positive and finite at a pixel inside the camera
+        model's domain, with shape (...).
     """
 
     points: FloatArray

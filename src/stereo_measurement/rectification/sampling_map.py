@@ -7,6 +7,8 @@ from array_type import BoolArray, FloatArray
 from camera_parameter import CameraModel, SingleCameraParameter
 from rotation import SingleRotation
 
+_UNSEEN_PIXEL = -1e6
+
 
 @dataclass(frozen=True)
 class SamplingMap:
@@ -17,7 +19,9 @@ class SamplingMap:
     ----------
     pixels : FloatArray
         Source pixel coordinates with shape (height, width, 2), in the source's
-        pixel origin. ``cv2.remap`` expects ``PixelOrigin.CENTER``.
+        pixel origin. ``cv2.remap`` expects ``PixelOrigin.CENTER``. Directions that
+        the source camera model cannot see hold a pixel far outside the image, so
+        that they render as its border.
     is_valid : BoolArray
         Whether each target pixel samples a point inside the source image, with
         shape (height, width).
@@ -65,12 +69,11 @@ class SamplingMap:
             @ source.extrinsic.rotation_matrix.T
         )
         projected = source.intrinsic.project(directions)
-        is_valid = (
-            rays.is_valid
-            & projected.is_valid
-            & source.intrinsic.contains(projected.pixels)
-        )
+        is_seen = rays.is_valid & projected.is_valid
+        pixels = np.where(is_seen[:, np.newaxis], projected.pixels, _UNSEEN_PIXEL)
         return cls(
-            pixels=projected.pixels.reshape(height, width, 2),
-            is_valid=is_valid.reshape(height, width),
+            pixels=pixels.reshape(height, width, 2),
+            is_valid=(is_seen & source.intrinsic.contains(pixels)).reshape(
+                height, width
+            ),
         )

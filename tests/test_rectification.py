@@ -3,7 +3,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from array_type import FloatArray
-from camera_parameter import PinholeCameraModel, PixelOrigin, SingleIntrinsic
+from camera_parameter import (
+    PinholeCameraModel,
+    PixelOrigin,
+    RadialTangentialCameraModel,
+    SingleIntrinsic,
+)
 
 from stereo_measurement import AnyStereoRig, RectifiedStereoRig, StereoRig
 
@@ -55,6 +60,22 @@ def test_sampling_maps_point_along_the_same_rays(rig: AnyStereoRig) -> None:
         )
 
 
+def test_unseen_directions_sample_outside_the_source() -> None:
+    model = RadialTangentialCameraModel.create(
+        fx=300.0, fy=300.0, cx=320.0, cy=240.0, k1=-0.3
+    )
+    rig = StereoRig(
+        left_camera=make_camera(model, [0.0, 0.0, 0.0], [2.0, 1.0, 0.0]),
+        right_camera=make_camera(model, [0.5, 0.0, 0.0], [-1.5, 1.0, 0.0]),
+    )
+    sampling_map = rig.rectify().left_map
+    is_inside = np.all(
+        (sampling_map.pixels >= -0.5) & (sampling_map.pixels < [639.5, 479.5]), axis=-1
+    )
+    np.testing.assert_array_equal(is_inside, sampling_map.is_valid)
+    assert np.any(is_inside) and not np.all(is_inside)
+
+
 def test_custom_rectified_intrinsic(rig: AnyStereoRig) -> None:
     intrinsic = SingleIntrinsic(
         camera_model=PinholeCameraModel.create(fx=400.0, fy=400.0, cx=200.0, cy=150.0),
@@ -86,13 +107,15 @@ def test_point_map_marks_missing_disparities(rig: AnyStereoRig) -> None:
     disparity_map = np.full((480, 640), 50.0)
     disparity_map[0, 0] = 0.0
     disparity_map[1, 1] = np.nan
+    disparity_map[2, 2] = np.inf
     result = rectified.point_map(disparity_map)
     assert result.points.shape == (480, 640, 3)
     assert not result.is_valid[0, 0] and not result.is_valid[1, 1]
     assert np.isnan(result.points[:1, :1]).all()
+    assert not result.is_valid[2, 2] and np.isnan(result.points[2:3, 2:3]).all()
     expected_depth = rectified.focal_length * rectified.baseline_length / 50.0
     np.testing.assert_allclose(
-        rectified.left_camera.depths(result.points[2:4, 2:4].reshape(-1, 3)),
+        rectified.left_camera.depths(result.points[3:5, 3:5].reshape(-1, 3)),
         expected_depth,
     )
 
