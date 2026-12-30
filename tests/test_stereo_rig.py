@@ -68,6 +68,18 @@ def test_rejects_coincident_cameras() -> None:
         _ = StereoRig(left_camera=camera, right_camera=camera)
 
 
+def test_rejects_coincident_cameras_up_to_rounding() -> None:
+    model = PinholeCameraModel.create(fx=500.0, fy=500.0, cx=320.0, cy=240.0)
+    eye = [0.1, -5.3, 1.7]
+    left = make_camera(model, eye, [0.0, 0.0, 0.0])
+    right = make_camera(model, eye, [0.4, 0.3, 0.2])
+    assert not np.array_equal(
+        left.extrinsic.camera_center, right.extrinsic.camera_center
+    )
+    with pytest.raises(ValueError, match="same position"):
+        _ = StereoRig(left_camera=left, right_camera=right)
+
+
 def test_rejects_invalid_correspondences(rig: AnyStereoRig) -> None:
     with pytest.raises(ValueError, match="shape"):
         _ = rig.unproject(np.zeros((3, 2)), np.zeros((4, 2)))

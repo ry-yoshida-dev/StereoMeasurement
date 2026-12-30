@@ -22,6 +22,9 @@ from rotation import SingleRotation
 from .rectification import RectifiedStereoRig, SamplingMap, StereoRectification
 
 _DEGENERACY_TOLERANCE = 1e-9
+# Distance of the camera centers, relative to their distance from the world origin,
+# that rounding alone produces: 16 units in the last place.
+_COINCIDENCE_TOLERANCE = 16.0 * float(np.finfo(np.float64).eps)
 
 _LeftModelT = TypeVar("_LeftModelT", bound=CameraModel, covariant=True)
 _LeftRotationT = TypeVar("_LeftRotationT", bound=SingleRotation, covariant=True)
@@ -49,7 +52,7 @@ class StereoRig(Generic[_LeftModelT, _LeftRotationT, _RightModelT, _RightRotatio
     HandednessMismatchError
         If the cameras have different handedness.
     ValueError
-        If both cameras are at the same position.
+        If both cameras are at the same position, up to rounding.
 
     Examples
     --------
@@ -83,7 +86,11 @@ class StereoRig(Generic[_LeftModelT, _LeftRotationT, _RightModelT, _RightRotatio
                 expected=self.left_camera.coordinate_handedness,
                 actual=self.right_camera.coordinate_handedness,
             )
-        if self.baseline_length == 0.0:
+        farthest = max(
+            float(np.linalg.norm(camera.extrinsic.camera_center))
+            for camera in (self.left_camera, self.right_camera)
+        )
+        if self.baseline_length <= _COINCIDENCE_TOLERANCE * farthest:
             raise ValueError(
                 "Invalid stereo rig: both cameras are at the same position."
             )

@@ -88,6 +88,10 @@ class PixelUncertainty:
             if right_standard_deviation is None
             else right_standard_deviation
         )
+        if left_standard_deviation < 0.0 or right < 0.0:
+            raise ValueError(
+                f"Invalid standard deviations: must be positive, got {left_standard_deviation} and {right}."
+            )
         return cls(
             left_covariances=np.eye(2) * left_standard_deviation**2,
             right_covariances=np.eye(2) * right**2,

@@ -155,7 +155,7 @@ class MeasuredPoints:
         ----------
         indices : array_like
             Indices of the vertices in order around the polygon, with shape (K,)
-            and K >= 3.
+            and K >= 3. The first vertex may be repeated to close the ring.
 
         Returns
         -------
@@ -172,19 +172,27 @@ class MeasuredPoints:
             raise ValueError(
                 f"Invalid polygon: needs at least 3 vertices, got {vertices_indices.shape[0]}."
             )
-        vertices = self.positions[vertices_indices]
+        # About one vertex, as the products of large world coordinates lose precision.
+        vertices = (
+            self.positions[vertices_indices] - self.positions[vertices_indices[0]]
+        )
         following = np.roll(vertices, -1, axis=0)
         preceding = np.roll(vertices, 1, axis=0)
         vector_area = 0.5 * np.sum(np.cross(vertices, following), axis=0)
         area = np.linalg.norm(vector_area)
         with np.errstate(divide="ignore", invalid="ignore"):
             normal = vector_area / area
-        gradients = 0.5 * np.cross(following - preceding, normal)
+        # A point that is several vertices, such as one that closes the ring, has one error.
+        distinct, vertex_points = np.unique(
+            vertices_indices % len(self.positions), return_inverse=True
+        )
+        gradients = np.zeros((len(distinct), 3), dtype=np.float64)
+        np.add.at(
+            gradients, vertex_points, 0.5 * np.cross(following - preceding, normal)
+        )
         variance = cast(
             FloatArray,
-            np.einsum(
-                "ki,kij,kj->", gradients, self.covariances[vertices_indices], gradients
-            ),
+            np.einsum("ki,kij,kj->", gradients, self.covariances[distinct], gradients),
         )
         return MeasuredValues(
             values=np.asarray(area), standard_deviations=np.sqrt(np.asarray(variance))

@@ -119,6 +119,35 @@ def test_polygon_area_and_deviation() -> None:
     assert float(result.standard_deviations) == pytest.approx(expected, rel=1e-5)
 
 
+def test_closed_polygon_has_the_deviation_of_the_open_one() -> None:
+    points = MeasuredPoints(
+        positions=np.array(
+            [[0.0, 0.0, 0.0], [2.1, 0.1, 0.0], [2.7, 1.1, 0.1], [0.3, 1.9, 0.0]]
+        ),
+        covariances=np.broadcast_to(np.diag([1.0, 4.0, 9.0]) * 1e-6, (4, 3, 3)),
+    )
+    is_open = points.polygon_area([0, 1, 2, 3])
+    for closing in (0, -4):
+        is_closed = points.polygon_area([0, 1, 2, 3, closing])
+        np.testing.assert_allclose(is_closed.values, is_open.values)
+        np.testing.assert_allclose(
+            is_closed.standard_deviations, is_open.standard_deviations
+        )
+
+
+def test_polygon_area_far_from_the_origin() -> None:
+    positions = np.array([[0.0, 0.0, 0.0], [1.53, 0.27, 0.51], [0.48, 1.26, 0.13]])
+    covariances = np.broadcast_to(np.eye(3) * 1e-6, (3, 3, 3))
+    near = MeasuredPoints(positions=positions, covariances=covariances)
+    far = MeasuredPoints(
+        positions=positions + [-3957313.3, 3310237.7, 3737489.9],
+        covariances=covariances,
+    )
+    assert float(far.polygon_area([0, 1, 2]).values) == pytest.approx(
+        float(near.polygon_area([0, 1, 2]).values), abs=1e-7
+    )
+
+
 def test_rejects_invalid_input() -> None:
     points = MeasuredPoints(positions=np.zeros((2, 3)), covariances=np.zeros((2, 3, 3)))
     with pytest.raises(ValueError, match="covariances"):
@@ -131,3 +160,7 @@ def test_rejects_invalid_input() -> None:
         _ = points.distances([0.0], [1.0])
     with pytest.raises(ValueError, match="positive definite"):
         _ = PixelUncertainty.isotropic(0.0)
+    with pytest.raises(ValueError, match="standard deviations"):
+        _ = PixelUncertainty.isotropic(-0.5)
+    with pytest.raises(ValueError, match="standard deviations"):
+        _ = PixelUncertainty.isotropic(0.5, -0.5)
