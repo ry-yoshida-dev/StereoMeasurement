@@ -135,6 +135,22 @@ def test_closed_polygon_has_the_deviation_of_the_open_one() -> None:
         )
 
 
+@pytest.mark.parametrize("dtype", [np.uint8, np.int8, np.uint64])
+def test_polygon_area_takes_indices_of_any_integer_type(
+    dtype: type[np.integer],
+) -> None:
+    # More points than 8-bit integers can number.
+    positions = np.random.default_rng(0).normal(size=(300, 3))
+    points = MeasuredPoints(
+        positions=positions, covariances=np.broadcast_to(np.eye(3) * 1e-4, (300, 3, 3))
+    )
+    indices = [0, 1, 2, 120]
+    expected = points.polygon_area(indices)
+    result = points.polygon_area(np.array(indices, dtype=dtype))
+    np.testing.assert_allclose(result.values, expected.values)
+    np.testing.assert_allclose(result.standard_deviations, expected.standard_deviations)
+
+
 def test_polygon_area_far_from_the_origin() -> None:
     positions = np.array([[0.0, 0.0, 0.0], [1.53, 0.27, 0.51], [0.48, 1.26, 0.13]])
     covariances = np.broadcast_to(np.eye(3) * 1e-6, (3, 3, 3))

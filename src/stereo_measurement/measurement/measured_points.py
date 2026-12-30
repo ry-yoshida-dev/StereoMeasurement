@@ -210,4 +210,4 @@ class MeasuredPoints:
             raise ValueError(
                 f"Invalid {name}: must lie in [-{count}, {count}), got {array.tolist()}."
             )
-        return array
+        return array.astype(np.int64)
