@@ -3,7 +3,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from array_type import FloatArray
-from camera_parameter import KannalaBrandtCameraModel, PinholeCameraModel
+from camera_parameter import (
+    EquirectangularCameraModel,
+    KannalaBrandtCameraModel,
+    PinholeCameraModel,
+)
 
 from stereo_measurement import (
     AnyStereoRig,
@@ -166,6 +170,27 @@ def test_refinement_continues_after_a_step_out_of_the_image_domain() -> None:
     assert result.is_valid[0]
     assert result.left_reprojection_errors[0] < 10.0
     assert result.right_reprojection_errors[0] < 10.0
+
+
+@pytest.mark.parametrize("name", sorted(TRIANGULATORS))
+def test_matches_across_the_seam_of_a_panorama_are_close(name: str) -> None:
+    # The point is behind both cameras, and the noise puts its pixels on opposite edges.
+    model = EquirectangularCameraModel.from_image_size(
+        width=640, height=480, corner_offset=-0.5
+    )
+    rig = StereoRig(
+        left_camera=make_camera(model, [0.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+        right_camera=make_camera(model, [0.0, 0.0, 1.0], [0.0, 1.0, 1.0]),
+    )
+    point = np.array([[0.0, -5.0, 0.5]])
+    left, right = rig.project(point)
+    left_pixels = np.array([[-0.4, left.pixels[0, 1]]])
+    right_pixels = np.array([[639.4, right.pixels[0, 1]]])
+    result = TRIANGULATORS[name].triangulate(rig, left_pixels, right_pixels)
+    assert result.is_valid[0]
+    np.testing.assert_allclose(result.points, point, atol=0.1)
+    assert result.left_reprojection_errors[0] < 0.5
+    assert result.right_reprojection_errors[0] < 0.5
 
 
 def test_small_parallax_angles_are_exact() -> None:

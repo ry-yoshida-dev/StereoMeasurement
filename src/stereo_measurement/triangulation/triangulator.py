@@ -8,6 +8,7 @@ from array_type import FloatArray
 from camera_parameter import Rays
 
 from ..stereo_rig import AnyStereoRig
+from .pixel_residuals import PixelResiduals
 from .triangulated_points import TriangulatedPoints
 
 
@@ -120,12 +121,22 @@ class Triangulator(ABC):
             is_valid=is_valid,
             left_reprojection_errors=np.where(
                 is_valid,
-                np.linalg.norm(left_projection.pixels - left_pixels, axis=-1),
+                np.linalg.norm(
+                    PixelResiduals.between(
+                        rig.left_camera, left_projection.pixels, left_pixels
+                    ),
+                    axis=-1,
+                ),
                 np.nan,
             ),
             right_reprojection_errors=np.where(
                 is_valid,
-                np.linalg.norm(right_projection.pixels - right_pixels, axis=-1),
+                np.linalg.norm(
+                    PixelResiduals.between(
+                        rig.right_camera, right_projection.pixels, right_pixels
+                    ),
+                    axis=-1,
+                ),
                 np.nan,
             ),
             parallax_angles=np.where(is_valid, parallax_angles, np.nan),

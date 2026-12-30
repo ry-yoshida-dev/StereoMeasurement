@@ -10,6 +10,7 @@ from camera_parameter import Rays
 from ...pixel_uncertainty import PixelUncertainty
 from ...projection_jacobian_calculator import ProjectionJacobianCalculator
 from ...stereo_rig import AnyStereoRig
+from ..pixel_residuals import PixelResiduals
 from ..triangulator import Triangulator
 from .linear import LinearTriangulator
 
@@ -166,9 +167,16 @@ class ReprojectionTriangulator(Triangulator):
     ) -> FloatArray:
         """Return projected minus observed (left x, left y, right x, right y)."""
         left_projection, right_projection = rig.project(points)
-        residuals = (
-            np.concatenate([left_projection.pixels, right_projection.pixels], axis=-1)
-            - observed
+        residuals = np.concatenate(
+            [
+                PixelResiduals.between(
+                    rig.left_camera, left_projection.pixels, observed[:, :2]
+                ),
+                PixelResiduals.between(
+                    rig.right_camera, right_projection.pixels, observed[:, 2:]
+                ),
+            ],
+            axis=-1,
         )
         is_valid = left_projection.is_valid & right_projection.is_valid
         return np.where(is_valid[:, np.newaxis], residuals, np.nan)
