@@ -157,3 +157,26 @@ def test_rectify_rejects_baseline_along_view() -> None:
     )
     with pytest.raises(ValueError, match="parallel"):
         _ = rig.rectify()
+
+
+def test_rectified_rig_rejects_cameras_of_unequal_intrinsics() -> None:
+    model = PinholeCameraModel.create(fx=500.0, fy=500.0, cx=320.0, cy=240.0)
+    longer = PinholeCameraModel.create(fx=510.0, fy=510.0, cx=320.0, cy=240.0)
+    eye, target = [0.3, -5.0, 0.0], [0.3, 0.0, 0.0]
+    left = make_camera(model, [0.0, -5.0, 0.0], [0.0, 0.0, 0.0])
+    for right in (
+        make_camera(longer, eye, target),
+        make_camera(model, eye, target, PixelOrigin.CORNER),
+    ):
+        with pytest.raises(ValueError, match="share intrinsics"):
+            _ = RectifiedStereoRig(left_camera=left, right_camera=right)
+
+
+def test_disparity_arrays_must_match_the_pixels_and_the_image(
+    rig: AnyStereoRig,
+) -> None:
+    rectified = rig.rectify().rig
+    with pytest.raises(ValueError, match="disparities"):
+        _ = rectified.points(np.zeros((3, 2)), np.ones(4))
+    with pytest.raises(ValueError, match="disparity map"):
+        _ = rectified.point_map(np.ones((640, 480)))

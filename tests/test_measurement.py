@@ -5,6 +5,7 @@ from typing import cast
 import numpy as np
 import pytest
 from array_type import FloatArray
+from camera_parameter import DerivativeMethod
 
 from stereo_measurement import (
     AnyStereoRig,
@@ -180,3 +181,94 @@ def test_rejects_invalid_input() -> None:
         _ = PixelUncertainty.isotropic(-0.5)
     with pytest.raises(ValueError, match="standard deviations"):
         _ = PixelUncertainty.isotropic(0.5, -0.5)
+
+
+def test_central_differences_agree_with_analytic_jacobians(
+    rig: AnyStereoRig, world_points: FloatArray
+) -> None:
+    numeric = ProjectionJacobianCalculator(DerivativeMethod.CENTRAL_DIFFERENCE)
+    uncertainty = PixelUncertainty.isotropic(0.5, 0.8)
+    for camera in (rig.left_camera, rig.right_camera):
+        np.testing.assert_allclose(
+            numeric.jacobians(camera, world_points),
+            ProjectionJacobianCalculator().jacobians(camera, world_points),
+            atol=1e-4,
+        )
+    np.testing.assert_allclose(
+        uncertainty.point_covariances(rig, world_points, numeric),
+        uncertainty.point_covariances(rig, world_points),
+        rtol=1e-4,
+        atol=1e-10,
+    )
+
+
+def test_points_keep_their_own_read_only_copies() -> None:
+    positions = np.zeros((2, 3))
+    points = MeasuredPoints(positions=positions, covariances=np.zeros((2, 3, 3)))
+    positions[0] = 1.0
+    np.testing.assert_array_equal(points.positions, np.zeros((2, 3)))
+    assert not points.positions.flags.writeable
+    assert not points.covariances.flags.writeable
+
+
+@pytest.mark.parametrize("step", [0.0, -1e-6, float("nan"), float("inf")])
+def test_jacobian_calculator_rejects_invalid_steps(step: float) -> None:
+    with pytest.raises(ValueError, match="relative step"):
+        _ = ProjectionJacobianCalculator(relative_step=step)
+
+
+@pytest.mark.parametrize("shape", [(3,), (4, 2), (1, 4, 3)])
+def test_point_arrays_need_three_columns(
+    rig: AnyStereoRig, shape: tuple[int, ...]
+) -> None:
+    with pytest.raises(ValueError, match="points"):
+        _ = ProjectionJacobianCalculator().jacobians(rig.left_camera, np.zeros(shape))
+    with pytest.raises(ValueError, match="points"):
+        _ = rig.project(np.zeros(shape))
+    with pytest.raises(ValueError, match="positions"):
+        _ = MeasuredPoints(positions=np.zeros(shape), covariances=np.zeros((1, 3, 3)))
+
+
+@pytest.mark.parametrize(
+    ("covariance", "message"),
+    [
+        ([1.0, 1.0], "shape"),
+        ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], "shape"),
+        ([[np.inf, 0.0], [0.0, 1.0]], "finite"),
+        ([[1.0, 0.5], [0.0, 1.0]], "symmetric"),
+        ([[1.0, 2.0], [2.0, 1.0]], "positive definite"),
+    ],
+)
+def test_pixel_uncertainty_rejects_invalid_covariances(
+    covariance: list[float] | list[list[float]], message: str
+) -> None:
+    with pytest.raises(ValueError, match=f"left_covariances.*{message}"):
+        _ = PixelUncertainty(np.array(covariance), np.eye(2))
+    with pytest.raises(ValueError, match=f"right_covariances.*{message}"):
+        _ = PixelUncertainty(np.eye(2), np.array(covariance))
+
+
+def test_correlated_pixel_covariances_are_accepted() -> None:
+    covariance = np.array([[1.0, 0.5], [0.5, 2.0]])
+    information = PixelUncertainty(covariance, np.eye(2)).information_matrices(1)
+    expected = np.zeros((1, 4, 4))
+    # The inverse of [[a, b], [b, c]] is [[c, -b], [-b, a]] / (a c - b^2).
+    expected[0, :2, :2] = np.array([[2.0, -0.5], [-0.5, 1.0]]) / 1.75
+    expected[0, 2:, 2:] = np.eye(2)
+    np.testing.assert_allclose(information, expected, atol=1e-15)
+
+
+def test_covariances_of_another_point_count_are_rejected(
+    rig: AnyStereoRig, world_points: FloatArray
+) -> None:
+    uncertainty = PixelUncertainty(
+        np.eye(2), np.broadcast_to(np.eye(2), (len(world_points) - 1, 2, 2))
+    )
+    with pytest.raises(ValueError, match="right covariances: describe 49 points"):
+        _ = uncertainty.point_covariances(rig, world_points)
+
+
+def test_distances_reject_index_arrays_of_unequal_length() -> None:
+    points = MeasuredPoints(positions=np.zeros((2, 3)), covariances=np.zeros((2, 3, 3)))
+    with pytest.raises(ValueError, match="equal shapes"):
+        _ = points.distances([0, 1], [1])
